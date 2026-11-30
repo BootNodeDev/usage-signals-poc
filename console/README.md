@@ -40,6 +40,52 @@ You need Docker, Node 24 or newer, and pnpm.
    | Demo site of Aurora Wallet                | http://localhost:4301/demo/             |
    | Umami, login `admin` and password `umami` | http://localhost:3301                   |
 
+## Send API metrics
+
+A project sends the duration of its HTTP requests with the OpenTelemetry SDK, next to its own
+exporter. Make an ingest token for the project, then point a second OTLP exporter at the console.
+
+1. Make a token. It is printed once.
+
+   ```sh
+   npm run ingest-token -- create --project aurora-wallet
+   ```
+
+2. Configure the exporter: OTLP over HTTP with JSON, delta temporality, and the token.
+
+   ```sh
+   OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=http://localhost:4300/v1/metrics
+   OTEL_EXPORTER_OTLP_METRICS_HEADERS="Authorization=Bearer%20pit_..."
+   OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta
+   ```
+
+3. Record `http.server.request.duration` in seconds with these bucket bounds, which the SDK does
+   not use by default, and with `http.route`, `http.request.method` and
+   `http.response.status_code`:
+
+   ```js
+   meter.createHistogram('http.server.request.duration', {
+     unit: 's',
+     advice: { explicitBucketBoundaries: [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10] },
+   });
+   ```
+
+The figures show on the project's API page. A refused point is answered with its reason in
+`partialSuccess`.
+
+### Sent versus stored
+
+Demo site A's demo API sends its own metrics this way. `npm run demo-api-check` calls it and
+compares what it answered with what `/v1/metrics` stored, per route and status:
+
+```text
+route status                 | sent | stored
+/demo/api/accounts/{id} 200  |   25 |     25
+/demo/api/accounts/{id} 404  |   25 |     25
+/demo/api/health 200         |   25 |     25
+/demo/api/prices 200         |   25 |     25
+```
+
 ## Try the gateway checks
 
 The gateway accepts an event only from a registered site. It refuses identity fields that only
@@ -115,6 +161,34 @@ more than 10 User-Agents from one network in a day. It stores the event and coun
 
 4. Open the tenant console of Aurora Wallet. It shows the flagged page views apart from the
    counted ones, and the rule behind each.
+
+## Read the figures with an API key
+
+Operators read every project's figures from their own tools with an API key. Keys are managed
+from the command line, as the console has no sign-in yet.
+
+1. Make a key. It is printed once; add `--project <slug>` to limit it to one project.
+
+   ```sh
+   npm run api-key -- create --label "my dashboard"
+   ```
+
+2. Read the figures of the last 7, 30 or 90 days with it.
+
+   ```sh
+   curl -H "Authorization: Bearer pls_..." 'http://localhost:4300/api/v1/projects?days=7'
+   ```
+
+3. List the keys, or revoke one by its prefix. A revoked key gets `401`.
+
+   ```sh
+   npm run api-key -- list
+   npm run api-key -- revoke pls_XXXXXXXX
+   ```
+
+The answer is described at `/api/v1/openapi.json`. To manage production keys, run the same
+command with the production `DATABASE_URL` set in the environment; it takes precedence over
+`local.env`.
 
 [`CONTRIBUTING.md`](../CONTRIBUTING.md) covers the tests and the other scripts.
 [`architecture.md`](../architecture.md) explains how the console works inside.
