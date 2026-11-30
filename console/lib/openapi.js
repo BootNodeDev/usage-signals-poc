@@ -1,6 +1,6 @@
 // The OpenAPI description of the metrics API, served at /api/v1/openapi.json. A test checks the
 // real answers against it, so a change to the answer needs a change here.
-import { cached } from './web-read.js';
+import { cached } from './web-read.js'
 
 const SMALL = {
   type: 'object',
@@ -8,15 +8,15 @@ const SMALL = {
   properties: { small: { type: 'boolean', enum: [true] }, below: { type: 'integer', minimum: 1 } },
   required: ['small', 'below'],
   additionalProperties: false,
-};
+}
 
 const error = (description) => ({
   description,
   content: { 'application/json': { schema: ref('Error') } },
-});
+})
 
-const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
-const nullable = (name) => ({ oneOf: [ref(name), { type: 'null' }] });
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` })
+const nullable = (name) => ({ oneOf: [ref(name), { type: 'null' }] })
 
 export const OPENAPI = {
   openapi: '3.1.0',
@@ -106,8 +106,13 @@ export const OPENAPI = {
           flagged: ref('Count'),
         },
         required: [
-          'pageviews', 'visitors', 'visits', 'bounces',
-          'bounce_rate', 'avg_visit_seconds', 'flagged',
+          'pageviews',
+          'visitors',
+          'visits',
+          'bounces',
+          'bounce_rate',
+          'avg_visit_seconds',
+          'flagged',
         ],
         additionalProperties: false,
       },
@@ -149,8 +154,8 @@ export const OPENAPI = {
           },
           api: {
             description:
-              'Null when the figures could not be read, and on all but the first site of a '
-              + 'project.',
+              'Null when the figures could not be read, and on all but the first site of a ' +
+              'project.',
             ...nullable('Api'),
           },
         },
@@ -175,12 +180,12 @@ export const OPENAPI = {
       },
     },
   },
-};
+}
 
 /** GET /api/v1/openapi.json, readable without a key. */
 export function handleOpenApi(request) {
   if (request.method !== 'GET') {
-    return Response.json({ error: 'Use GET.' }, { status: 405, headers: { allow: 'GET' } });
+    return Response.json({ error: 'Use GET.' }, { status: 405, headers: { allow: 'GET' } })
   }
-  return cached(OPENAPI);
+  return cached(OPENAPI)
 }

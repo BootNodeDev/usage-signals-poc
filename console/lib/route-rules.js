@@ -7,12 +7,12 @@
 // both match, every slash is doubled and the route wrapped in slashes first, so each segment
 // sits between slashes of its own; the last two rules undo that.
 
-const MAX_ROUTE_LENGTH = 1024;
-const STRKEY = '[A-D][A-Z2-7]';
+const MAX_ROUTE_LENGTH = 1024
+const STRKEY = '[A-D][A-Z2-7]'
 
 // [pattern, replacement], applied to every match in turn.
 const RULES = [
-  // Everything from the first "?", "#" or control character on, newlines included.
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: everything from the first "?", "#" or control character on, newlines included
   [/[?#\u0000-\u001f\u007f][\s\S]*$/, ''],
   // The scheme and host of an absolute URL.
   [/^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/]*/, ''],
@@ -53,13 +53,13 @@ const RULES = [
   // Undo the doubling, then drop a trailing slash except on the root.
   [/\/{2,}/g, '/'],
   [/(.)\/$/, '$1'],
-];
+]
 
 /** The route as stored: identifiers replaced, every segment bounded; `(unmatched)` if none. */
 export function normalizeRoute(route) {
-  if (route === undefined || route === null) return '(unmatched)';
+  if (route === undefined || route === null) return '(unmatched)'
   // As in the collector, an over-long route is replaced and still goes through the rules.
-  let result = route.length > MAX_ROUTE_LENGTH ? '(too_long)' : route;
-  for (const [pattern, replacement] of RULES) result = result.replace(pattern, replacement);
-  return result;
+  let result = route.length > MAX_ROUTE_LENGTH ? '(too_long)' : route
+  for (const [pattern, replacement] of RULES) result = result.replace(pattern, replacement)
+  return result
 }
